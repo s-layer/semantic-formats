@@ -24,6 +24,8 @@ For tool builders
   detect drift between YAML and a warehouse.
 - :ref:`howto-round-trip-tags` -- Write a block as ``S_LAYER_KIND``, ``S_LAYER_SPEC`` and
   ``S_LAYER_LABEL`` tag values and rebuild it from them.
+- :ref:`howto-round-trip-ossie` -- Write a block onto an Apache Ossie field or metric and
+  read it back.
 - :ref:`howto-use-the-json-schema` -- Check block shape with the packaged JSON Schema, in
   Python or another language.
 
@@ -34,4 +36,5 @@ For tool builders
    validate-a-block
    compare-blocks
    round-trip-tags
+   round-trip-ossie
    use-the-json-schema
