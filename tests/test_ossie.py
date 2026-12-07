@@ -172,9 +172,15 @@ class TestWrite:
     def test_other_entries_are_kept_in_place(self) -> None:
         snowflake = {"vendor_name": "SNOWFLAKE", "data": '{"sample_values":["a"]}'}
         other_common = {"vendor_name": "COMMON", "data": '{"owner":"finance"}'}
-        member = _field(custom_extensions=[snowflake, other_common])
+        not_json = {"vendor_name": "COMMON", "data": "owner=finance"}
+        member = _field(custom_extensions=[snowflake, other_common, not_json])
         written = write_ossie(member, CURRENCY)
-        assert written["custom_extensions"] == [snowflake, other_common, ossie_extension(CURRENCY)]
+        assert written["custom_extensions"] == [
+            snowflake,
+            other_common,
+            not_json,
+            ossie_extension(CURRENCY),
+        ]
 
     def test_a_new_block_replaces_the_old_entry_in_place(self) -> None:
         snowflake = {"vendor_name": "SNOWFLAKE", "data": "{}"}
@@ -193,13 +199,16 @@ class TestWrite:
         with pytest.raises(SLayerValidationError, match="more than one s_layer entry"):
             write_ossie(_field(custom_extensions=[entry, entry]), COUNT)
 
+    @pytest.mark.parametrize("block", [COUNT, {**COUNT, "synonyms": ["orders"]}])
     @pytest.mark.parametrize(
         ("key", "value"),
         [("custom_extensions", {"vendor_name": "COMMON"}), ("ai_context", 3)],
     )
-    def test_malformed_member_is_refused(self, key: str, value: object) -> None:
+    def test_malformed_member_is_refused(
+        self, key: str, value: object, block: dict[str, Any]
+    ) -> None:
         with pytest.raises(SLayerValidationError) as raised:
-            write_ossie(_field(**{key: value}), {**COUNT, "synonyms": ["orders"]})
+            write_ossie(_field(**{key: value}), block)
         assert raised.value.issues[0].path == key
 
 
@@ -260,3 +269,39 @@ class TestRead:
         with pytest.raises(SLayerValidationError) as raised:
             read_ossie(member)
         assert raised.value.issues[0].path == "ai_context.synonyms"
+
+    @pytest.mark.parametrize(
+        ("key", "value"),
+        [("custom_extensions", {"vendor_name": "COMMON"}), ("ai_context", 3)],
+    )
+    def test_malformed_member_is_refused(self, key: str, value: object) -> None:
+        member = _metric(custom_extensions=[ossie_extension(COUNT)])
+        member[key] = value
+        with pytest.raises(SLayerValidationError) as raised:
+            read_ossie(member)
+        assert raised.value.issues[0].path == key
+
+    def test_string_ai_context_has_no_synonyms(self) -> None:
+        member = _metric(custom_extensions=[ossie_extension(COUNT)], ai_context="Orders placed.")
+        assert read_ossie(member) == parse_block(COUNT)
+
+    @pytest.mark.parametrize(
+        ("synonyms", "expected"),
+        [
+            (["orders", "sales", "orders"], ["orders", "sales"]),
+            (["", "orders", ""], ["orders"]),
+            (["sales", "", "orders", "sales"], ["sales", "orders"]),
+            ([""], None),
+            ([], None),
+        ],
+    )
+    def test_repeated_and_empty_synonyms_are_dropped(
+        self, synonyms: list[str], expected: list[str] | None
+    ) -> None:
+        member = _metric(
+            custom_extensions=[ossie_extension(COUNT)], ai_context={"synonyms": synonyms}
+        )
+        _validate_ossie(_document(_field(), member))  # Ossie itself allows these lists
+        block = read_ossie(member)
+        assert block is not None
+        assert block.synonyms == expected

@@ -190,9 +190,17 @@ def write_ossie(
 
 
 def _synonyms(member: Mapping[str, Any]) -> list[str] | None:
+    """
+    The member's ``ai_context.synonyms`` as block synonyms, else ``None``.
+
+    Ossie lets that list repeat entries and hold empty strings; a block's synonyms are
+    distinct and non-empty, so empty strings and repeats (after the first) are dropped.
+    """
     context: object = member.get(_AI_CONTEXT)
-    if not isinstance(context, dict):
+    if context is None or isinstance(context, str):
         return None
+    if not isinstance(context, dict):
+        raise SLayerValidationError([Issue(_AI_CONTEXT, "must be a string or an object")])
     synonyms: object = cast("dict[str, Any]", context).get(_SYNONYMS)
     if synonyms is None:
         return None
@@ -202,7 +210,8 @@ def _synonyms(member: Mapping[str, Any]) -> list[str] | None:
         raise SLayerValidationError(
             [Issue(f"{_AI_CONTEXT}.{_SYNONYMS}", "must be a list of strings")]
         )
-    return cast("list[str]", synonyms) or None
+    kept = [item for item in dict.fromkeys(cast("list[str]", synonyms)) if item]
+    return kept or None
 
 
 def read_ossie(
@@ -212,8 +221,9 @@ def read_ossie(
     Rebuild the block an Ossie field or metric carries, if it carries one.
 
     The block comes from the ``COMMON`` ``custom_extensions`` entry whose JSON ``data`` has an
-    ``s_layer`` key, and its synonyms from ``ai_context.synonyms``. ``COMMON`` entries without
-    that key belong to other tools and are ignored, as are other vendors' entries.
+    ``s_layer`` key, and its synonyms from ``ai_context.synonyms``, leaving out the empty
+    strings and repeats that Ossie allows there but a block does not. ``COMMON`` entries
+    without that key belong to other tools and are ignored, as are other vendors' entries.
 
     Args:
         member: An Ossie 0.1.1 field or metric.
@@ -225,9 +235,11 @@ def read_ossie(
 
     Raises:
         SLayerValidationError: The member holds more than one block entry, the entry holds
-            ``synonyms`` (they belong in ``ai_context``) or an invalid block, or
-            ``ai_context.synonyms`` is not a list of strings. Issue paths start at the
-            block.
+            ``synonyms`` (they belong in ``ai_context``) or an invalid block, its
+            ``custom_extensions`` is not a list, its ``ai_context`` is neither a string nor an
+            object, or ``ai_context.synonyms`` is not a list of strings. Issues found in the
+            block have paths inside the block, such as ``value.kind``; issues with the
+            member's own shape name the member key, such as ``ai_context.synonyms``.
     """
     payloads = [found for entry in _entries(member) if (found := _extension_payload(entry))]
     if not payloads:
