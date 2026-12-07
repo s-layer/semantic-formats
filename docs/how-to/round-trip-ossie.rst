@@ -80,8 +80,9 @@ Write a block
 ``data`` is a JSON string, as Ossie 0.1.1 requires, holding the block's normal form with
 sorted keys and no whitespace, so the same block always writes the same string.
 
-Writing again replaces the entry; a member never gets a second one. Nothing else on the
-member changes, including other tools' ``COMMON`` entries. A block with synonyms
+Writing again replaces the entry; a member never gets a second one. Other keys, other vendors'
+entries and other tools' ``COMMON`` entries are kept; only ``ai_context`` changes, as follows.
+A block with synonyms
 replaces ``ai_context.synonyms``. A block without synonyms, written on a member that has no
 block yet, leaves ``ai_context`` alone, so synonyms another tool wrote are kept and read
 back as the block's. Once a member has a block, its
