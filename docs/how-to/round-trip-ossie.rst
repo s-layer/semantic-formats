@@ -147,7 +147,7 @@ re-exports them unchanged; it drops the ones on metrics, together with every oth
 and ``ai_context`` on a metric.
 
 To load such a document, turn each ``ai_context`` object back into a string first. This keeps
-the instructions and drops the synonyms:
+only the instructions; synonyms, examples and any other keys in the object are dropped:
 
 .. code-block:: python
 
