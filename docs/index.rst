@@ -18,6 +18,8 @@ This package is the shared definition of that block. It gives you:
 - the normal form that defines when two blocks are equal (:py:func:`normalize`);
 - the compact ``S_LAYER_SPEC`` tag payload used by Snowflake and DuckDB semantic views, and
   its inverse;
+- the block's place on an Apache Ossie 0.1.1 field or metric (:py:func:`write_ossie` and
+  :py:func:`read_ossie`);
 - a JSON Schema generated from the models, shipped inside the package.
 
 It contains no warehouse code and no dbt code. `dbt-s-layer
