@@ -2,7 +2,8 @@
 The S-LAYER semantic format vocabulary.
 
 Typed models for the ``s_layer`` block written in dbt ``config.meta`` on metrics, dimensions
-and facts, its normal form, the compact ``S_LAYER_SPEC`` tag payload and the JSON Schema.
+and facts, its normal form, the compact ``S_LAYER_SPEC`` tag payload, its Apache Ossie
+extension entry and the JSON Schema.
 """
 
 from s_layer_semantic_formats._api import (
@@ -53,6 +54,14 @@ from s_layer_semantic_formats._models import (
     Value,
     implied_additivity,
 )
+from s_layer_semantic_formats._ossie import (
+    OSSIE_EXTENSION_KEY,
+    OSSIE_VENDOR,
+    OSSIE_VERSION,
+    ossie_extension,
+    read_ossie,
+    write_ossie,
+)
 from s_layer_semantic_formats._schema import SCHEMA_PATH, json_schema, load_schema, render_schema
 
 __all__ = [
@@ -60,6 +69,9 @@ __all__ = [
     "KIND_MEMBER_TYPES",
     "MAX_TAG_LENGTH",
     "NUMERIC_KINDS",
+    "OSSIE_EXTENSION_KEY",
+    "OSSIE_VENDOR",
+    "OSSIE_VERSION",
     "SCHEMA_PATH",
     "SPEC_EXCLUDED_KEYS",
     "TEMPORAL_KINDS",
@@ -97,9 +109,12 @@ __all__ = [
     "load_schema",
     "member_type_issues",
     "normalize",
+    "ossie_extension",
     "parse_block",
+    "read_ossie",
     "render_schema",
     "spec_tag_value",
     "to_compact_json",
     "validate_block",
+    "write_ossie",
 ]

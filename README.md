@@ -14,6 +14,8 @@ This package holds what both sides must agree on:
 - the normal form that defines equality (`normalize()`);
 - the compact `S_LAYER_SPEC` tag payload used by Snowflake and DuckDB semantic views, and its
   inverse;
+- the block's place on an [Apache Ossie](https://github.com/apache/ossie) 0.1.1 field or metric
+  (`write_ossie()` / `read_ossie()`);
 - the JSON Schema, generated from the models and shipped as
   `s_layer_semantic_formats/s_layer.schema.json`.
 
