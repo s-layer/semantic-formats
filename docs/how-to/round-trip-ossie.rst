@@ -10,9 +10,8 @@ Carry a block in an Apache Ossie document
 
 `Apache Ossie <https://github.com/apache/ossie>`_ (formerly the Open Semantic Interchange, OSI)
 is a vendor-neutral YAML or JSON format for semantic models. Use this guide when your tool
-exports a semantic model as Ossie and the metrics, facts and dimensions carry ``s_layer``
-blocks, or when it imports an Ossie document that may carry them. The block you read back is
-equal to the one you wrote.
+writes Ossie documents whose members have ``s_layer`` blocks, or reads Ossie documents that
+may hold them. The block you read back is equal to the one you wrote.
 
 Before you start
 ----------------
@@ -81,12 +80,13 @@ Write a block
 ``data`` is a JSON string, as Ossie 0.1.1 requires, holding the block's normal form with
 sorted keys and no whitespace, so the same block always writes the same string.
 
-Writing again replaces the entry rather than adding a second one. Other keys, other vendors'
-entries and other tools' ``COMMON`` entries are kept as they are. A block with synonyms
+Writing again replaces the entry; a member never gets a second one. Other keys, other vendors'
+entries and other tools' ``COMMON`` entries are kept; only ``ai_context`` changes, as follows.
+A block with synonyms
 replaces ``ai_context.synonyms``. A block without synonyms, written on a member that has no
 block yet, leaves ``ai_context`` alone, so synonyms another tool wrote are kept and read
-back as the block's. Once a member carries a block, its
-synonyms are that block's, so rewriting it with a block that has none removes them. A string
+back as the block's. Once a member has a block, its
+synonyms belong to that block: writing a block with no synonyms deletes them. A string
 ``ai_context`` is kept as is, unless the block has synonyms: then it becomes
 ``{"instructions": <the string>, "synonyms": [...]}``.
 
@@ -133,21 +133,21 @@ Load the document into Snowflake
 --------------------------------
 
 Snowflake's ``SYSTEM$CREATE_SEMANTIC_VIEW_FROM_OSSIE_YAML`` (in Preview when this was checked,
-December 2026) reads only Ossie 0.1.1, and only takes ``ai_context`` as a string, on the
-semantic model and on each field. A document in which :py:func:`write_ossie` wrote
+December 2026) reads only Ossie 0.1.1. On the semantic model and on each field it takes
+``ai_context`` only as a string. A document in which :py:func:`write_ossie` wrote
 ``ai_context.synonyms`` is valid Ossie, but Snowflake refuses all of it:
 
 .. code-block:: text
 
    Invalid OSI YAML format: Cannot deserialize value of type `java.lang.String` from Object value
 
-Snowflake has no other way to import synonyms either, so they don't reach the view. Of the
-``s_layer`` entries, Snowflake keeps the ones on fields and on the semantic model, and
-re-exports them unchanged; it drops the ones on metrics, together with every other extension
-and ``ai_context`` on a metric.
+Snowflake has no other way to import synonyms either, so they don't reach the view.
+``s_layer`` entries on fields and on the semantic model survive the import and come back
+unchanged in Snowflake's export. On a metric, Snowflake drops every extension entry and the
+``ai_context``.
 
-To load such a document, turn each ``ai_context`` object back into a string first. This keeps
-only the instructions; synonyms, examples and any other keys in the object are dropped:
+To load such a document, turn each ``ai_context`` object back into a string first. Only the
+instructions survive this; synonyms, examples and the object's other keys are lost:
 
 .. code-block:: python
 
@@ -166,7 +166,7 @@ only the instructions; synonyms, examples and any other keys in the object are d
                flatten_ai_context(item)
 
 When you control how the view is created, Snowflake's own ``CREATE SEMANTIC VIEW`` statement
-carries more than Ossie can, synonyms included. dbt-s-layer creates Snowflake views that way.
+can hold more than Ossie, synonyms included. dbt-s-layer creates Snowflake views that way.
 
 Troubleshooting
 ---------------
