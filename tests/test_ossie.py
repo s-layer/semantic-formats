@@ -149,12 +149,23 @@ class TestWrite:
         written = write_ossie(member, {**COUNT, "synonyms": ["orders"]})
         assert written["ai_context"] == {"synonyms": ["orders"], "instructions": "Use for KPIs"}
 
-    def test_no_synonyms_removes_old_ones_but_keeps_other_keys(self) -> None:
-        member = _metric(ai_context={"synonyms": ["old"], "examples": ["How many orders?"]})
-        assert write_ossie(member, COUNT)["ai_context"] == {"examples": ["How many orders?"]}
+    def test_no_synonyms_keeps_synonyms_another_tool_wrote(self) -> None:
+        # Snowflake's Ossie export fills ai_context.synonyms from WITH SYNONYMS, while the
+        # S_LAYER_SPEC tag's block has none; adding the block must not lose them.
+        context = {"synonyms": ["sales", "turnover"], "examples": ["How much did we sell?"]}
+        written = write_ossie(_metric(ai_context=context), COUNT)
+        assert written["ai_context"] == context
+        block = read_ossie(written)
+        assert block is not None
+        assert block.synonyms == ["sales", "turnover"]
 
-    def test_no_synonyms_drops_an_ai_context_left_empty(self) -> None:
-        assert "ai_context" not in write_ossie(_metric(ai_context={"synonyms": ["old"]}), COUNT)
+    def test_no_synonyms_adds_no_ai_context(self) -> None:
+        assert "ai_context" not in write_ossie(_metric(), COUNT)
+
+    def test_block_synonyms_replace_another_tools_list(self) -> None:
+        member = _metric(ai_context={"synonyms": ["sales"]})
+        written = write_ossie(member, {**COUNT, "synonyms": ["orders"]})
+        assert written["ai_context"] == {"synonyms": ["orders"]}
 
     def test_string_ai_context_kept_without_synonyms(self) -> None:
         assert write_ossie(_metric(ai_context="KPI"), COUNT)["ai_context"] == "KPI"

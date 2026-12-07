@@ -82,8 +82,9 @@ Write a block
 sorted keys and no whitespace, so the same block always writes the same string.
 
 Writing again replaces the entry rather than adding a second one. Other keys, other vendors'
-entries and other tools' ``COMMON`` entries are kept as they are. A block without synonyms
-removes ``ai_context.synonyms`` and keeps any other ``ai_context`` keys. A string
+entries and other tools' ``COMMON`` entries are kept as they are. A block with synonyms
+replaces ``ai_context.synonyms``; a block without synonyms leaves ``ai_context`` alone, so
+synonyms another tool wrote, such as Snowflake's Ossie export, are kept. A string
 ``ai_context`` is kept as is, unless the block has synonyms: then it becomes
 ``{"instructions": <the string>, "synonyms": [...]}``.
 

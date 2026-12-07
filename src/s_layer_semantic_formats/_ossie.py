@@ -120,8 +120,10 @@ def write_ossie(
     """
     Return a copy of an Ossie field or metric that carries a block.
 
-    The block's ``synonyms`` become ``ai_context.synonyms``, Ossie's own slot for them; a
-    block without synonyms removes that key. Everything else travels in one ``COMMON``
+    The block's ``synonyms`` become ``ai_context.synonyms``, Ossie's own slot for them,
+    replacing any list already there. A block without synonyms leaves ``ai_context`` alone,
+    so synonyms that another tool wrote (such as Snowflake's Ossie export, from the view's
+    ``WITH SYNONYMS``) survive adding a block. Everything else travels in one ``COMMON``
     ``custom_extensions`` entry (see :func:`ossie_extension`), which replaces the entry an
     earlier write left. Other keys and other vendors' entries are kept as they are.
 
@@ -179,12 +181,7 @@ def write_ossie(
             cast("dict[str, Any]", context)[_SYNONYMS] = synonyms
         else:
             raise SLayerValidationError([Issue(_AI_CONTEXT, "must be a string or an object")])
-    elif isinstance(context, dict):
-        context_dict = cast("dict[str, Any]", context)
-        context_dict.pop(_SYNONYMS, None)
-        if not context_dict:
-            del out[_AI_CONTEXT]
-    elif context is not None and not isinstance(context, str):
+    elif context is not None and not isinstance(context, (str, dict)):
         raise SLayerValidationError([Issue(_AI_CONTEXT, "must be a string or an object")])
     return out
 
