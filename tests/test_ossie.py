@@ -94,6 +94,14 @@ class TestRoundTrip:
         assert twice == once
         assert len(_ours(twice)) == 1
 
+    @given(blocks, blocks)
+    def test_a_rewritten_block_reads_back_equal(
+        self, first: dict[str, Any], second: dict[str, Any]
+    ) -> None:
+        rewritten = write_ossie(write_ossie(_metric(), first), second)
+        assert read_ossie(rewritten) == parse_block(second)
+        assert len(_ours(rewritten)) == 1
+
     @given(blocks)
     def test_member_type_check_matches_validate_block(self, data: dict[str, Any]) -> None:
         block = parse_block(data)
@@ -158,6 +166,19 @@ class TestWrite:
         block = read_ossie(written)
         assert block is not None
         assert block.synonyms == ["sales", "turnover"]
+
+    def test_rewrite_without_synonyms_removes_the_old_blocks_synonyms(self) -> None:
+        first = write_ossie(
+            _metric(ai_context={"examples": ["How many orders?"]}),
+            {**COUNT, "synonyms": ["orders"]},
+        )
+        rewritten = write_ossie(first, COUNT)
+        assert rewritten["ai_context"] == {"examples": ["How many orders?"]}
+        assert read_ossie(rewritten) == parse_block(COUNT)
+
+    def test_rewrite_without_synonyms_drops_an_ai_context_left_empty(self) -> None:
+        first = write_ossie(_metric(), {**COUNT, "synonyms": ["orders"]})
+        assert "ai_context" not in write_ossie(first, CURRENCY)
 
     def test_no_synonyms_adds_no_ai_context(self) -> None:
         assert "ai_context" not in write_ossie(_metric(), COUNT)

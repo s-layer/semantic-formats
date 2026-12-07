@@ -83,8 +83,10 @@ sorted keys and no whitespace, so the same block always writes the same string.
 
 Writing again replaces the entry rather than adding a second one. Other keys, other vendors'
 entries and other tools' ``COMMON`` entries are kept as they are. A block with synonyms
-replaces ``ai_context.synonyms``; a block without synonyms leaves ``ai_context`` alone, so
-synonyms another tool wrote, such as Snowflake's Ossie export, are kept. A string
+replaces ``ai_context.synonyms``. A block without synonyms, written on a member that has no
+block yet, leaves ``ai_context`` alone, so synonyms another tool wrote, such as Snowflake's
+Ossie export, are kept and read back as the block's. Once a member carries a block, its
+synonyms are that block's, so rewriting it with a block that has none removes them. A string
 ``ai_context`` is kept as is, unless the block has synonyms: then it becomes
 ``{"instructions": <the string>, "synonyms": [...]}``.
 

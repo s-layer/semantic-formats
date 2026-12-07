@@ -121,9 +121,12 @@ def write_ossie(
     Return a copy of an Ossie field or metric that carries a block.
 
     The block's ``synonyms`` become ``ai_context.synonyms``, Ossie's own slot for them,
-    replacing any list already there. A block without synonyms leaves ``ai_context`` alone,
-    so synonyms that another tool wrote (such as Snowflake's Ossie export, from the view's
-    ``WITH SYNONYMS``) survive adding a block. Everything else travels in one ``COMMON``
+    replacing any list already there. A block without synonyms on a member that carries no
+    block yet leaves ``ai_context`` alone, so synonyms that another tool wrote (such as
+    Snowflake's Ossie export, from the view's ``WITH SYNONYMS``) survive adding a block; they
+    become the block's synonyms from then on. On a member that already carries a block, the
+    synonyms belong to that block, so a new block without synonyms removes them (and an
+    ``ai_context`` left empty). Everything else travels in one ``COMMON``
     ``custom_extensions`` entry (see :func:`ossie_extension`), which replaces the entry an
     earlier write left. Other keys and other vendors' entries are kept as they are.
 
@@ -183,6 +186,12 @@ def write_ossie(
             raise SLayerValidationError([Issue(_AI_CONTEXT, "must be a string or an object")])
     elif context is not None and not isinstance(context, (str, dict)):
         raise SLayerValidationError([Issue(_AI_CONTEXT, "must be a string or an object")])
+    elif ours and isinstance(context, dict):
+        # The member already carried a block, so its synonyms are that block's: drop them.
+        context_dict = cast("dict[str, Any]", context)
+        context_dict.pop(_SYNONYMS, None)
+        if not context_dict:
+            del out[_AI_CONTEXT]
     return out
 
 
@@ -227,8 +236,9 @@ def read_ossie(
         member_type: When given, also check the kind applies to this member type.
 
     Returns:
-        The block, equal to the one :func:`write_ossie` wrote; ``None`` when the member
-        carries no block, even if it has synonyms.
+        The block :func:`write_ossie` wrote, plus any synonyms the member already had when
+        that block had none; ``None`` when the member carries no block, even if it has
+        synonyms.
 
     Raises:
         SLayerValidationError: The member holds more than one block entry, the entry holds
