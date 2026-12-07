@@ -158,8 +158,8 @@ class TestWrite:
         assert written["ai_context"] == {"synonyms": ["orders"], "instructions": "Use for KPIs"}
 
     def test_no_synonyms_keeps_synonyms_another_tool_wrote(self) -> None:
-        # Snowflake's Ossie export fills ai_context.synonyms from WITH SYNONYMS, while the
-        # S_LAYER_SPEC tag's block has none; adding the block must not lose them.
+        # Another tool filled ai_context.synonyms and the block added later has none (as a
+        # block rebuilt from an S_LAYER_SPEC tag does); adding the block must not lose them.
         context = {"synonyms": ["sales", "turnover"], "examples": ["How much did we sell?"]}
         written = write_ossie(_metric(ai_context=context), COUNT)
         assert written["ai_context"] == context

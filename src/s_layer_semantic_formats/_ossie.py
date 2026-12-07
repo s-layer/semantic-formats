@@ -122,11 +122,10 @@ def write_ossie(
 
     The block's ``synonyms`` become ``ai_context.synonyms``, Ossie's own slot for them,
     replacing any list already there. A block without synonyms on a member that carries no
-    block yet leaves ``ai_context`` alone, so synonyms that another tool wrote (such as
-    Snowflake's Ossie export, from the view's ``WITH SYNONYMS``) survive adding a block; they
-    become the block's synonyms from then on. On a member that already carries a block, the
-    synonyms belong to that block, so a new block without synonyms removes them (and an
-    ``ai_context`` left empty). Everything else travels in one ``COMMON``
+    block yet leaves ``ai_context`` alone, so synonyms that another tool wrote survive adding a
+    block; they become the block's synonyms from then on. On a member that already carries a
+    block, the synonyms belong to that block, so a new block without synonyms removes them (and
+    an ``ai_context`` left empty). Everything else travels in one ``COMMON``
     ``custom_extensions`` entry (see :func:`ossie_extension`), which replaces the entry an
     earlier write left. Other keys and other vendors' entries are kept as they are.
 

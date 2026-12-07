@@ -84,8 +84,8 @@ sorted keys and no whitespace, so the same block always writes the same string.
 Writing again replaces the entry rather than adding a second one. Other keys, other vendors'
 entries and other tools' ``COMMON`` entries are kept as they are. A block with synonyms
 replaces ``ai_context.synonyms``. A block without synonyms, written on a member that has no
-block yet, leaves ``ai_context`` alone, so synonyms another tool wrote, such as Snowflake's
-Ossie export, are kept and read back as the block's. Once a member carries a block, its
+block yet, leaves ``ai_context`` alone, so synonyms another tool wrote are kept and read
+back as the block's. Once a member carries a block, its
 synonyms are that block's, so rewriting it with a block that has none removes them. A string
 ``ai_context`` is kept as is, unless the block has synonyms: then it becomes
 ``{"instructions": <the string>, "synonyms": [...]}``.
@@ -128,6 +128,45 @@ kind fits the member:
 
 A member with no ``s_layer`` entry reads as ``None``, even when it has synonyms: without the
 entry there is no kind.
+
+Load the document into Snowflake
+--------------------------------
+
+Snowflake's ``SYSTEM$CREATE_SEMANTIC_VIEW_FROM_OSSIE_YAML`` (in Preview when this was checked,
+December 2026) reads only Ossie 0.1.1, and only takes ``ai_context`` as a string, on the
+semantic model and on each field. A document in which :py:func:`write_ossie` wrote
+``ai_context.synonyms`` is valid Ossie, but Snowflake refuses all of it:
+
+.. code-block:: text
+
+   Invalid OSI YAML format: Cannot deserialize value of type `java.lang.String` from Object value
+
+Snowflake has no other way to import synonyms either, so they don't reach the view. Of the
+``s_layer`` entries, Snowflake keeps the ones on fields and on the semantic model, and
+re-exports them unchanged; it drops the ones on metrics, together with every other extension
+and ``ai_context`` on a metric.
+
+To load such a document, turn each ``ai_context`` object back into a string first. This keeps
+only the instructions; synonyms, examples and any other keys in the object are dropped:
+
+.. code-block:: python
+
+   def flatten_ai_context(node):
+       if isinstance(node, dict):
+           context = node.get("ai_context")
+           if isinstance(context, dict):
+               if context.get("instructions"):
+                   node["ai_context"] = context["instructions"]
+               else:
+                   del node["ai_context"]
+           for value in node.values():
+               flatten_ai_context(value)
+       elif isinstance(node, list):
+           for item in node:
+               flatten_ai_context(item)
+
+When you control how the view is created, Snowflake's own ``CREATE SEMANTIC VIEW`` statement
+carries more than Ossie can, synonyms included. dbt-s-layer creates Snowflake views that way.
 
 Troubleshooting
 ---------------
