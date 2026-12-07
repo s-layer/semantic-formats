@@ -67,8 +67,7 @@ def _ours(member: dict[str, Any]) -> list[dict[str, Any]]:
     return [
         entry
         for entry in member.get("custom_extensions", [])
-        if entry["vendor_name"] == OSSIE_VENDOR
-        and OSSIE_EXTENSION_KEY in json.loads(entry["data"])
+        if entry["vendor_name"] == OSSIE_VENDOR and OSSIE_EXTENSION_KEY in json.loads(entry["data"])
     ]
 
 
@@ -229,7 +228,10 @@ class TestRead:
         assert read_ossie(member) == parse_block({**COUNT, "synonyms": ["orders"]})
 
     def test_synonyms_in_the_entry_are_refused(self) -> None:
-        entry = {"vendor_name": "COMMON", "data": json.dumps({"s_layer": {**COUNT, "synonyms": []}})}
+        entry = {
+            "vendor_name": "COMMON",
+            "data": json.dumps({"s_layer": {**COUNT, "synonyms": []}}),
+        }
         with pytest.raises(SLayerValidationError) as raised:
             read_ossie(_metric(custom_extensions=[entry]))
         assert raised.value.issues[0].path == "synonyms"

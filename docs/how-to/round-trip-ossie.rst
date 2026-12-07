@@ -53,9 +53,7 @@ Write a block
 
    metric = {
        "name": "revenue",
-       "expression": {
-           "dialects": [{"dialect": "ANSI_SQL", "expression": "SUM(orders.amount)"}]
-       },
+       "expression": {"dialects": [{"dialect": "ANSI_SQL", "expression": "SUM(orders.amount)"}]},
        "description": "Total order value",
    }
    metric = write_ossie(
@@ -103,9 +101,7 @@ kind fits the member:
 
    metric = {
        "name": "revenue",
-       "expression": {
-           "dialects": [{"dialect": "ANSI_SQL", "expression": "SUM(orders.amount)"}]
-       },
+       "expression": {"dialects": [{"dialect": "ANSI_SQL", "expression": "SUM(orders.amount)"}]},
        "ai_context": {"synonyms": ["sales", "turnover"]},
        "custom_extensions": [
            {"vendor_name": "SNOWFLAKE", "data": '{"access_modifier":"public_access"}'},
